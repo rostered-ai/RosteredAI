@@ -1,0 +1,98 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.title {
+  font-size: 24px;
+  font-weight: bold;
+  margin-bottom: 20px;
+}
+
+.locationContainer {
+  background: #f3f3f3;
+  border-radius: 20px;
+  padding: 20px;
+}
+
+.subtitle {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 15px;
+}
+
+.locationCard {
+  display: flex;
+  justify-content: space-between;
+  background: #fff;
+  padding: 15px;
+  border-radius: 12px;
+  margin-bottom: 15px;
+  border: 1px dotted #01adef;
+}
+
+.locationDetails {
+  flex: 1;
+}
+
+.locationName {
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.locationAddress {
+  font-size: 14px;
+  color: #666;
+}
+
+.locationActions {
+  display: flex;
+  gap: 10px;
+}
+
+.editButton {
+  background: white;
+  border: 1px solid #222;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.deleteButton {
+  color: #ff6565;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.formContainer {
+  margin: 40px 0;
+}
+
+.googleMapsInput {
+  margin-bottom: 20px;
+}
+
+.footerButtons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.backButton,
+.saveButton {
+  height: 50px;
+  font-weight: 600;
+  font-size: 14px;
+  border-radius: 10px;
+}
+
+.backButton {
+  background: rgba(34, 34, 34, 1);
+  color: white;
+}
+
+.saveButton {
+  background: deepskyblue;
+  color: white;
+  box-shadow: 0px 24px 40px -8px rgba(1, 173, 239, 0.2);
+}

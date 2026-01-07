@@ -1,0 +1,5 @@
+input.form-control::placeholder 
+ {
+  color: #222222 !important; 
+  opacity: 0.5;
+}

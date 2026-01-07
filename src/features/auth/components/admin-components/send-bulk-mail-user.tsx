@@ -1,0 +1,640 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+/* eslint-disable react/no-unescaped-entities */
+import {
+  Button,
+  Chip,
+  FormHelperText,
+  Grid2 as Grid,
+  MenuItem,
+  Select,
+  TextField,
+} from '@mui/material';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
+import 'quill/dist/quill.snow.css';
+import { useForm } from 'react-hook-form';
+import ReactQuill from 'react-quill';
+import { toast } from 'react-toastify';
+import * as z from 'zod';
+
+import { getAdminAI } from '@/lib/auth';
+import { API_BASE_URL, getData } from '@/services/apiservices';
+import { AdminUser } from '@/types/admin-components-types';
+import { emailSchema } from '@/utils/common-validation';
+
+import AddAttachments from '../../../../assets/AddAttachments.svg';
+import BrowseFiles from '../../../../assets/BrowseFiles.svg';
+import FilterCaret from '../../../../assets/FilterCaret.svg';
+import CloseRedIcon from '../../../../assets/RedClose.svg';
+import { useSendMail } from '../api/send-mail';
+import PrimaryOffCanvas from '@/components/ui/off-canvas/primary-off-canvas';
+
+type EmailFormData = z.infer<typeof emailSchema>;
+interface UserData {
+  tblUserId?: string;
+  firstName: string;
+  lastName: string;
+  emailAddress: string;
+  phone: string;
+}
+
+interface AddUserDialogProps {
+  open: boolean;
+  onClose: () => void;
+  userData?: UserData;
+
+  selectedUser: AdminUser[];
+}
+
+const SendBulkUserMailDialog: React.FC<AddUserDialogProps> = ({
+  open,
+  onClose,
+  selectedUser,
+}) => {
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [selectedUsers, setSelectedUser] = useState<AdminUser[]>([]);
+  const [imgUrl, setImageUrl] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>('');
+  const [isDragging, setIsDragging] = useState(false);
+  // const [formData, setFormData] = useState<FormData>({
+  //   name: '',
+  //   firstName: '',
+  //   lastName: '',
+  //   email: '',
+  //   phone: '',
+  //   subject: '',
+  //   body: '',
+  //   logo: '',
+  //   imageFile: null,
+  //   replyTo: '',
+  //   template: '',
+  // });
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    watch,
+    formState: { errors },
+  } = useForm({
+    resolver: zodResolver(emailSchema),
+    defaultValues: {
+      template: '',
+      subject: '',
+      body: '',
+    },
+  });
+
+  const formData = watch(); // Get form d
+  const sendMail = useSendMail({
+    mutationConfig: {
+      onSuccess: () => {
+        toast.success('Email sent successfully!');
+        onClose();
+      },
+    },
+    endPoint: 'send-user-emails',
+  });
+
+  const onSubmit = (data: EmailFormData) => {
+    sendMail.mutate({
+      data: {
+        ToEmail: selectedUsers.map((item) => item.emailAddress).join(','),
+        Subject: data.subject.trim(),
+        Body: data.body,
+        AttachFiles: imageFile,
+      },
+    });
+  };
+
+  useEffect(() => {
+    setSelectedUser(selectedUser);
+  }, [selectedUser]);
+
+  const handleRemove = (i: string) => {
+    if (selectedUsers.length > 1) {
+      setSelectedUser((prev) => prev.filter((item) => item.tblUserId !== i));
+    }
+  };
+
+  const getAdmin = getAdminAI();
+
+  const processFile = (file: File) => {
+    if (file) {
+      const validFileTypes = [
+        'image/svg+xml',
+        'image/png',
+        'image/jpeg',
+        'image/gif',
+      ];
+      const maxSizeInBytes = 10 * 1024 * 1024;
+      if (file.size >= maxSizeInBytes) {
+        setErrorMessage('File size must be less than 10MB.');
+        return;
+      }
+      if (!validFileTypes.includes(file.type)) {
+        setErrorMessage(
+          'Invalid file type. Please upload SVG, PNG, JPG, or GIF.',
+        );
+        return;
+      }
+      console.log(imageFile);
+      const img = new Image();
+      const reader = new FileReader();
+
+      reader.onload = () => {
+        img.src = reader.result as string;
+
+        img.onload = () => {
+          const { width, height } = img;
+          if (width > 800 || height > 400) {
+            setErrorMessage('Image dimensions should not exceed 800x400px.');
+            return;
+          }
+          setImageFile(file);
+          setImageUrl(reader.result as string);
+          setErrorMessage(null);
+        };
+      };
+
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    event.preventDefault();
+    event.stopPropagation();
+
+    const file = event.target.files?.[0];
+    if (file) {
+      processFile(file);
+    }
+  };
+
+  const handleButtonClick = () => {
+    if (fileInputRef.current) {
+      fileInputRef.current.click();
+    }
+  };
+  const [templateList, setTemplateList] = useState<any>([]);
+  console.log(templateList);
+  useEffect(() => {
+    (async () => {
+      try {
+        const responseLocation: any = await getData(
+          'staff',
+          '/get-look-up?LookUpTypeId=E77CC32F-5ADD-44BF-AF98-06B6BFEA5589', //13
+        );
+        setTemplateList(responseLocation);
+      } catch (err: any) {
+        console.error(err);
+      }
+    })();
+  }, []);
+
+  const handleRemoveProfilePic = () => {
+    setImageFile(null);
+    setImageUrl(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  // Drag and drop handlers
+  const handleDragEnter = useCallback((e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(true);
+  }, []);
+
+  const handleDragOver = useCallback(
+    (e: React.DragEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!isDragging) {
+        setIsDragging(true);
+      }
+    },
+    [isDragging],
+  );
+
+  const handleDragLeave = useCallback((e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+  }, []);
+
+  const handleDrop = useCallback((e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsDragging(false);
+
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      const file = e.dataTransfer.files[0];
+      processFile(file);
+    }
+  }, []);
+
+  return (
+    <PrimaryOffCanvas
+      title="Send Email to Selected Users"
+      open={open}
+      onClose={onClose}
+      width="xl"
+      actions={[
+        { label: 'Cancel', onClick: onClose, variant: 'dark' },
+        {
+          label: sendMail.isPending ? 'Loading...' : 'Send Email',
+          onClick: handleSubmit(onSubmit),
+          variant: 'primary',
+          disabled: sendMail.isPending,
+        },
+      ]}
+    >
+      {/* <MuiDialog
+        title="Send Email to Selected Users"
+        open={open}
+        onClose={onClose}
+        className="wide-dialog"
+        actions={[
+          { label: 'Cancel', onClick: onClose, variant: 'dark' },
+          {
+            label: sendMail.isPending ? 'Loading...' : 'Send Email',
+            onClick: handleSubmit(onSubmit),
+            variant: 'primary',
+            disabled: sendMail.isPending,
+          },
+        ]}
+      > */}
+      <div className="form-container">
+        <Grid container rowSpacing={1} columnSpacing={{ xs: 1, sm: 2, md: 3 }}>
+          <Grid size={{ xs: 12, sm: 12, md: 12, lg: 12, xl: 12 }}>
+            <div className="form-group ">
+              <label className="form-label">
+                Select Email Template
+                <span style={{ color: 'red', marginLeft: '2px' }}>*</span>{' '}
+              </label>
+              <Select
+                type="text"
+                color="info"
+                displayEmpty
+                sx={{
+                  height: '50px',
+                  borderRadius: 2,
+                  marginTop: 1,
+                  '& .MuiInputBase-root': {
+                    borderRadius: '10px',
+                  },
+                }}
+                className="select-button"
+                size="small"
+                {...register('template')}
+                value={formData.template}
+                onChange={(e) => {
+                  const selectedTemplate = templateList.find(
+                    (item: any) => item.name === e.target.value,
+                  );
+                  setValue('template', e.target.value.split('###')[0]); // Update template
+                  setValue(
+                    'body',
+                    selectedTemplate?.name.split('###')[1] || '',
+                  ); // Auto-fill body
+                }}
+                error={!!errors.template}
+                // helperText={errors.template?.message}
+                renderValue={(selected: string) => {
+                  if (!selected) {
+                    return (
+                      <span className="text-start text-gray-500">
+                        Select Template
+                      </span>
+                    );
+                  }
+                  return selected.split('###')[0];
+                }}
+                IconComponent={(props) => (
+                  <button {...props} onClick={(e) => e.stopPropagation()}>
+                    <img
+                      src={FilterCaret}
+                      alt="dropdown"
+                      style={{ cursor: 'pointer' }}
+                    />
+                  </button>
+                )}
+              >
+                <MenuItem value="" disabled>
+                  Select Template
+                </MenuItem>
+                {templateList.map((value: any, index: any) => (
+                  <MenuItem key={index} value={value.name}>
+                    {value.name.split('###')[0]}
+                  </MenuItem>
+                ))}
+              </Select>
+
+              {errors.template && (
+                <FormHelperText error>
+                  {errors.template?.message}
+                </FormHelperText>
+              )}
+            </div>
+          </Grid>
+          <Grid size={{ xs: 12, sm: 12, md: 12, lg: 12, xl: 12 }}>
+            <div className="form-group">
+              <label className="form-label">
+                Selected Organisation(s)
+                <span style={{ color: 'red', marginLeft: '2px' }}>*</span>{' '}
+              </label>
+              <div
+                style={{
+                  border: '1px solid #ccc',
+                  borderRadius: '10px',
+                  padding: '10px',
+                  minHeight: '40px',
+                  maxHeight: '120px',
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignContent: 'flex-start',
+                  gap: '8px',
+                  overflowY: 'scroll',
+                  msOverflowStyle: 'none',
+                  scrollbarWidth: 'none',
+                }}
+              >
+                {selectedUsers.map((item, index) => (
+                  <Chip
+                    key={index}
+                    label={`${item.firstName} ${item.lastName}`}
+                    color="default"
+                    sx={{
+                      height: '30px',
+                      fontSize: '16px',
+                      borderRadius: '7px',
+                      backgroundColor: '#F8F8F8',
+                      padding: '0 8px',
+                      '& .MuiChip-label': {
+                        color: '#01ADEF',
+                        paddingLeft: '8px',
+                        paddingRight: '10px',
+                      },
+                      '& .MuiChip-deleteIcon': {
+                        width: '15px', // Increase delete icon width
+                        height: '15px', // Increase delete icon height
+                        marginTop: '-2px',
+                      },
+                    }}
+                    deleteIcon={<img src={CloseRedIcon} alt="close" />}
+                    onDelete={() => handleRemove(item.tblUserId)}
+                  />
+                ))}
+              </div>
+            </div>
+          </Grid>
+          <Grid size={{ xs: 12, sm: 6, md: 6, lg: 6, xl: 6 }}>
+            <div className="form-group">
+              <label className="form-label">
+                Sender Name
+                <span style={{ color: 'red', marginLeft: '2px' }}>*</span>{' '}
+              </label>
+              <TextField
+                type="email"
+                autoComplete="off"
+                placeholder="Enter your Email Address"
+                size="small"
+                name="email"
+                slotProps={{
+                  htmlInput: {
+                    maxLength: 31,
+                  },
+                }}
+                disabled
+                value={`${getAdmin?.firstName} ${getAdmin?.lastName}`}
+              />
+            </div>
+          </Grid>
+          <Grid size={{ xs: 12, sm: 6, md: 6, lg: 6, xl: 6 }}>
+            <div className="form-group">
+              <label className="form-label">
+                Sender Email
+                <span style={{ color: 'red', marginLeft: '2px' }}>*</span>{' '}
+              </label>
+              <TextField
+                type="text"
+                autoComplete="off"
+                placeholder="Enter your Contact Phone Number"
+                size="small"
+                name="phone"
+                disabled
+                value={getAdmin?.emailAddress}
+              />
+            </div>
+          </Grid>
+
+          <Grid size={{ xs: 12, sm: 6, md: 6, lg: 6, xl: 6 }}>
+            <div className="form-group">
+              <label className="form-label">
+                Email Subject Line
+                <span style={{ color: 'red', marginLeft: '2px' }}>*</span>{' '}
+              </label>
+              <TextField
+                autoComplete="off"
+                type="text"
+                placeholder="Enter subject"
+                size="small"
+                {...register('subject')}
+                error={!!errors.subject}
+              />
+              {errors.subject && (
+                <FormHelperText error>{errors.subject?.message}</FormHelperText>
+              )}
+            </div>
+          </Grid>
+          <Grid size={{ xs: 12, sm: 6, md: 6, lg: 6, xl: 6 }}>
+            <div className="form-group">
+              <label className="form-label">
+                Reply-To Address
+                <span style={{ color: 'red', marginLeft: '2px' }}>*</span>{' '}
+              </label>
+              <TextField
+                type="text"
+                autoComplete="off"
+                placeholder="Enter reply-to address"
+                size="small"
+                name="replyTo"
+                disabled
+                value={getAdmin?.emailAddress}
+              />
+            </div>
+          </Grid>
+          <Grid size={{ xs: 12, sm: 12, md: 12, lg: 12, xl: 12 }}>
+            <div className="form-group ">
+              <label className="form-label" htmlFor="name">
+                Body
+                <span style={{ color: 'red', marginLeft: '2px' }}>*</span>
+              </label>
+
+              <div
+                className={`custom-quill-container ${errors.body ? 'quill-error' : ''}`}
+              >
+                <ReactQuill
+                  theme="snow"
+                  value={watch('body')}
+                  onChange={(value: string) => setValue('body', value)}
+                  modules={{
+                    toolbar: [
+                      [{ header: [1, 2, 3, 4, 5, 6, false] }],
+                      // [{ size: ['12', '14', '16', '18', '20', '24', '30'] }],
+                      [{ color: [] }],
+                      ['bold', 'italic', 'underline', 'strike'],
+                      [{ align: '' }, { align: 'center' }, { align: 'right' }],
+                      [{ list: 'ordered' }, { list: 'bullet' }],
+                      ['link'],
+                    ],
+                  }}
+                  formats={[
+                    'header',
+                    'bold',
+                    'italic',
+                    'underline',
+                    'strike',
+                    'blockquote',
+                    'header',
+                    'list',
+                    'script',
+                    'color',
+                  ]}
+                  className="mb-20 h-40"
+                />
+              </div>
+              {errors.body && (
+                <FormHelperText
+                  style={{
+                    marginTop: '-30px',
+                  }}
+                  error
+                >
+                  {' '}
+                  {errors.body?.message}
+                </FormHelperText>
+              )}
+            </div>
+          </Grid>
+          <Grid size={{ xs: 12, sm: 6, md: 12, lg: 12, xl: 12 }}>
+            <div className="inner-form-section">
+              <h5>Add Attachment(s)</h5>
+              <div className="MuiGrid-container">
+                <div className="form-group">
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    onChange={handleFileChange}
+                    accept=".svg,.png,.jpg,.jpeg,.gif"
+                    style={{ display: 'none' }}
+                  />
+                  <div
+                    className="file-upload-container"
+                    onDragEnter={handleDragEnter}
+                    onDragOver={handleDragOver}
+                    onDragLeave={handleDragLeave}
+                    onDrop={handleDrop}
+                  >
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        height: '100%',
+                        padding: '0',
+                      }}
+                    >
+                      {imgUrl ? (
+                        <img
+                          className="file-upload-img"
+                          alt="uploaded profile"
+                          src={imgUrl}
+                        />
+                      ) : (
+                        <Button
+                          sx={{
+                            fontFamily: 'DM Sans, sans-serif',
+                            background: '#F3F3F3',
+                            color: '#222',
+                            height: '80px',
+                            fontWeight: 600,
+                            borderRadius: '10px',
+                          }}
+                          onClick={handleButtonClick}
+                        >
+                          <img src={BrowseFiles} alt="Browse Files" />
+                        </Button>
+                      )}
+
+                      <div className="file-upload-name">
+                        <span
+                          tabIndex={0}
+                          onClick={handleButtonClick}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              handleButtonClick();
+                            }
+                          }}
+                          role="button"
+                        >
+                          Drag & Drop File Here
+                        </span>
+                        {imgUrl && (
+                          <span
+                            tabIndex={0}
+                            onClick={handleRemoveProfilePic}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                handleRemoveProfilePic();
+                              }
+                            }}
+                            role="button"
+                            style={{ color: 'red', marginLeft: '12px' }}
+                          >
+                            Remove Photo
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  <div
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'flex-end',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <button
+                      onClick={handleButtonClick}
+                      style={{
+                        marginRight: '19px',
+                        marginTop: '-120px',
+                        zIndex: 1,
+                      }}
+                    >
+                      <img
+                        src={AddAttachments}
+                        alt="Attachment Icon"
+                        style={{
+                          width: '18px',
+                          height: '18px',
+                        }}
+                      />
+                    </button>
+                  </div>
+                  {errorMessage && (
+                    <FormHelperText error>{errorMessage}</FormHelperText>
+                  )}
+                </div>
+              </div>
+            </div>
+          </Grid>
+        </Grid>
+      </div>
+      {/* </MuiDialog> */}
+    </PrimaryOffCanvas>
+  );
+};
+
+export default SendBulkUserMailDialog;

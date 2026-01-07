@@ -1,0 +1,71 @@
+# Node.js with React
+# Build a Node.js project that uses React.
+# Add steps that analyze code, save build artifacts, deploy, and more:
+# https://docs.microsoft.com/azure/devops/pipelines/languages/javascript
+
+trigger:
+  - '*'
+
+variables:
+  uiBuild: 'dist'
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+  - task: NodeTool@0
+    inputs:
+      versionSpec: '20.x'
+    displayName: 'Install Node.js'
+
+  - task: SonarCloudPrepare@3
+    inputs:
+      SonarCloud: 'RosteredAI'
+      organization: 'rosteredai'
+      scannerMode: 'cli'
+      configMode: 'manual'
+      cliProjectKey: 'RosteredAI_RosteredAI_Front'
+      cliProjectName: 'RosteredAI_Front'
+      cliSources: '.'
+    displayName: 'Sonar Qube Preperation'
+
+  - script: |
+      rm -rf node_modules package-lock.json
+      npm cache clean --force
+      npm install --force
+      npm run build
+    displayName: 'Install packages and Build application'
+
+  - script: |
+      cp public/web.config dist/web.config
+    displayName: 'Copy web config to dist folder'
+
+  # - script: |
+  #     npm run test
+  #   displayName: 'Running Tests'
+
+  - task: SonarCloudAnalyze@3
+    inputs:
+      jdkversion: 'JAVA_HOME_17_X64'
+    displayName: 'Sonar Qube Analysis'
+
+  - task: SonarCloudPublish@3
+    inputs:
+      pollingTimeoutSec: '300'
+    displayName: 'Publish Quality Gate Results'
+
+  - task: ArchiveFiles@2
+    inputs:
+      rootFolderOrFile: '$(uiBuild)'
+      includeRootFolder: false
+      archiveType: 'zip'
+      archiveFile: '$(Build.ArtifactStagingDirectory)/$(Build.BuildId).zip'
+      replaceExistingArchive: true
+    displayName: 'Archive Build File'
+
+  - task: PublishBuildArtifacts@1
+    inputs:
+      PathtoPublish: '$(Build.ArtifactStagingDirectory)'
+      ArtifactName: 'drop'
+      publishLocation: 'Container'
+    displayName: 'Publish Artifact'

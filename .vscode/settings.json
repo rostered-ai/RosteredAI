@@ -1,0 +1,9 @@
+{
+  "editor.formatOnSave": true,
+  "workbench.tree.indent": 20,
+  "editor.codeActionsOnSave": {
+    "source.fixAll.eslint": "explicit"
+  },
+  "appService.defaultWebAppToDeploy": "/subscriptions/24b6663c-9a3f-4c6e-9844-879dccac6ed8/resourceGroups/RosteredAIDev/providers/Microsoft.Web/sites/RosteredAIFrontDev",
+  "appService.deploySubpath": "dist"
+}

@@ -1,0 +1,27 @@
+.registerForm {
+  overflow: hidden;
+  max-height: calc(100vh - 300px);
+  scrollbar-width: thin;
+  padding-right: 0.5rem;
+  scrollbar-color: #efefef #0000;
+}
+.registerForm:hover {
+  overflow: auto;
+}
+@media only screen and (max-width: 1400px) {
+  .registerForm {
+    max-height: 1000px;
+    overflow: auto;
+    scrollbar-width: thin;
+    padding-right: 0.5rem;
+    scrollbar-color: #efefef #0000;
+    zoom: 0.9;
+  }
+   
+}
+
+.tenanRegFonts {
+  font-family: 'DM sans';
+  font-size: 20px;
+  font-weight: 600;
+}

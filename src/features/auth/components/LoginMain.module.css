@@ -1,0 +1,101 @@
+.backgroundContainer {
+  position: relative;
+  background-size: cover;
+  background-position: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+}
+
+.loginMain {
+  background: url('../../../assets/loginImage.png') no-repeat;
+  background-attachment: fixed;
+  height: 100vh;
+  background-size: cover;
+}
+
+@media only screen and (max-width: 1400px) {
+  .backgroundContainer {
+    zoom: 0.6;
+  }
+}
+
+.formWrapper {
+  background-color: white;
+  margin: 4rem;
+  border-radius: 2rem;
+  width: 50%;
+}
+
+.circularProgress {
+  margin-left: 0;
+  margin-right: 5px;
+}
+
+.logoPlacement {
+  position: absolute;
+  right: 20%;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.backgroundContainer > * {
+  z-index: 1;
+}
+
+.font {
+  font-family: 'DM Sans', sans-serif !important;
+  font-weight: 600 !important;
+}
+
+.fontSubheaderorbutton {
+  font-family: 'DM Sans', sans-serif !important;
+  /* float: left; */
+  margin-bottom: 5px;
+}
+.imgPlacement {
+  position: absolute;
+  left: 16px;
+  top: 12px;
+}
+
+.microsoft-login-button {
+  margin-bottom: 2;
+  color: '#ffff';
+  background-color: 'black';
+  text-transform: 'none';
+  text-align: 'center';
+  border-radius: '10px';
+  height: '50px';
+  width: 100% !important;
+}
+.loginPageTitle {
+  width: 100%;
+  color: #222222;
+  font-size: 30px;
+  font-family: DM Sans;
+  font-weight: 600;
+  word-wrap: break-word;
+}
+
+.loginFormScrollable {
+  overflow: hidden;
+  max-height: calc(100vh - 300px);
+  scrollbar-width: thin;
+  padding-right: 0.5rem;
+  scrollbar-color: #efefef #0000;
+}
+.loginFormScrollable:hover {
+  overflow-y: auto;
+}
+@media only screen and (max-width: 1400px) {
+  .loginFormScrollable {
+    max-height: 1000px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    padding-right: 0.5rem;
+    scrollbar-color: #efefef #0000;
+    zoom: 0.9;
+  }
+}
